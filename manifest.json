@@ -1,0 +1,17 @@
+{
+  "name": "ampcalc — 현장 전류 계산기",
+  "short_name": "ampcalc",
+  "description": "전력·전류 환산과 케이블 SQ 산정을 현장에서 바로 확인합니다.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#201d1d",
+  "theme_color": "#201d1d",
+  "lang": "ko",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

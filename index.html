@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ampcalc</title>
+<meta name="theme-color" content="#201d1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ampcalc">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<style>
+:root{
+  --dark:#201d1d; --elev:#302c2c;
+  --on:#fdfcfc; --mute:#9a9898; --stone:#6e6e73;
+  --hair:rgba(253,252,252,.12); --hair-s:#646262;
+  --accent:#007aff; --warning:#ff9f0a; --danger:#ff3b30; --success:#30d158;
+  --mono:"JetBrains Mono","Nanum Gothic Coding",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--dark);color:var(--on);
+  font-family:var(--mono);font-size:13px;line-height:1.5;
+  font-variant-numeric:tabular-nums;min-height:100dvh;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:620px;margin:0 auto;padding:0 12px}
+button,input{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{transition:transform .08s ease,background .13s ease,color .13s ease,border-color .13s ease}
+button:active{transform:scale(.97)}
+:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+
+/* ── nav ── */
+.nav{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 0 9px;font-size:12px}
+.wm{font-weight:700;letter-spacing:-.02em}
+.wm i{font-style:normal;color:var(--accent);animation:blink 1.06s steps(1,end) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.nav .ln{flex:1;height:1px;background:var(--hair)}
+.nav .st{color:var(--mute);white-space:nowrap}
+
+/* ── tabs 1:1 ── */
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--hair)}
+.tabs button{
+  background:none;border:0;border-bottom:2px solid transparent;
+  font-size:13px;font-weight:500;line-height:2;color:var(--stone);
+  padding:2px 0;cursor:pointer;text-align:center;
+}
+.tabs button[aria-selected="true"]{color:var(--on);border-bottom-color:var(--accent)}
+
+/* ── section rule ── */
+.sec{display:flex;align-items:center;gap:8px;margin:15px 0 6px;font-size:11px}
+.sec .lbl{font-weight:700;letter-spacing:.1em}
+.sec .ln{flex:1;height:1px;background:var(--hair)}
+.sec .meta{color:var(--stone);white-space:nowrap}
+
+/* ── rows ── */
+.r{display:flex;align-items:center;gap:8px;padding:4px 0}
+.r .k{color:var(--mute);white-space:nowrap;font-size:12px;flex:0 0 auto}
+.r .dot{flex:1 1 auto;height:1px;background:var(--hair);opacity:.55}
+.r .u{color:var(--stone);font-size:11px;flex:0 0 16px}
+.f{
+  background:var(--elev);color:var(--on);border:1px solid var(--hair);border-radius:4px;
+  padding:6px 9px;font-size:13px;font-weight:500;text-align:right;outline:none;
+  -moz-appearance:textfield;min-width:0;width:100%;
+  transition:border-color .13s ease,background .16s ease;
+}
+.f::-webkit-outer-spin-button,.f::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.f:focus{background:var(--dark);border-color:var(--accent)}
+
+/* ── A ── */
+#viewA .r .k{flex:0 0 74px;color:var(--on);font-size:13px}
+#viewA .r .k s{text-decoration:none;color:var(--stone);font-weight:400;font-size:11px}
+.big{flex:0 0 152px;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.c-w{color:var(--accent)}   .c-w:focus{border-color:var(--accent)}
+.c-a2{color:var(--success)} .c-a2:focus{border-color:var(--success)}
+.c-a3{color:var(--warning)} .c-a3:focus{border-color:var(--warning)}
+.u-w{color:var(--accent)} .u-a2{color:var(--success)} .u-a3{color:var(--warning)}
+.pfrow{border-top:1px solid var(--hair);margin-top:8px;padding-top:9px}
+
+/* ── segmented 1:1 ── */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1 1 auto;min-width:0}
+.seg button{
+  background:none;border:1px solid var(--hair);border-radius:4px;color:var(--stone);
+  font-size:12px;font-weight:500;padding:7px 4px;cursor:pointer;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.seg button[aria-pressed="true"]{
+  color:var(--accent);border-color:var(--accent);background:rgba(0,122,255,.13);font-weight:700;
+}
+
+/* ── load ── */
+.it{display:flex;align-items:center;gap:5px;padding:3px 0;font-size:12px;min-width:0;transition:opacity .15s ease}
+.it.off{opacity:.32}
+.bx{background:none;border:0;color:var(--success);font-size:12px;padding:2px 0;width:24px;text-align:left;cursor:pointer;flex:0 0 auto}
+.it.off .bx{color:var(--stone)}
+.nm{flex:1 1 auto;min-width:56px;background:none;border:0;color:var(--on);font-size:12px;
+    padding:5px 2px;outline:none;border-bottom:1px solid transparent;transition:border-color .13s}
+.nm:focus{border-bottom-color:var(--accent)}
+.nm::placeholder{color:var(--stone)}
+.q{flex:0 0 38px;padding:5px 5px;font-size:12px}
+.w{flex:0 0 54px;padding:5px 5px;font-size:12px}
+.it .x{color:var(--stone);flex:0 0 auto}
+.it .sb{flex:0 0 54px;text-align:right;color:var(--mute);font-size:11.5px}
+.rm{background:none;border:0;color:var(--stone);font-size:12px;cursor:pointer;padding:2px 0;width:22px;text-align:right;flex:0 0 auto}
+.rm:active{color:var(--danger)}
+.addl{background:none;border:1px dashed var(--hair);border-radius:4px;color:var(--mute);
+      width:100%;padding:5px;margin-top:6px;font-size:12px;cursor:pointer;line-height:1.8}
+.addl:active{border-color:var(--accent);color:var(--accent)}
+
+/* ── cond ── */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+.cg .r{padding:3px 0;min-width:0}
+.cg .k{flex:0 0 30px}
+.cg .dot{flex:0 1 10px}
+.cg .f{flex:1 1 0;min-width:0}
+.cg .wide{grid-column:1 / -1}
+
+/* ── out ── */
+.out{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;font-size:12.5px}
+.out div{display:flex;align-items:baseline;gap:6px;min-width:0}
+.out .k{color:var(--mute);white-space:nowrap;flex:0 0 auto}
+.out .ln{flex:1 1 auto;height:1px;background:var(--hair);opacity:.5}
+.out .v{font-weight:700;white-space:nowrap;flex:0 0 auto;border-radius:4px;padding:0 2px}
+.out .v s{text-decoration:none;font-weight:400;color:var(--stone);font-size:11px;margin-left:2px}
+.v-mute{color:var(--mute);font-weight:400}
+.v-key{color:var(--accent)}
+
+/* ── size ── */
+.st{font-size:12px;line-height:1.95;white-space:pre;overflow:hidden}
+.st .hd{display:block;color:var(--stone);font-size:10.5px;letter-spacing:.06em}
+.st .sr{display:block}
+.st .sq{color:var(--mute)}
+.st .sr.pick .sq{color:var(--on);font-weight:700}
+.bar.ok{color:var(--success)} .bar.wn{color:var(--warning)} .bar.bd{color:var(--danger)}
+.pc{color:var(--mute)}
+.sr.pick .pc{color:var(--on)}
+.mk.pick{color:var(--accent);font-weight:700}
+.mk.bad{color:var(--danger)}
+.mk.spare{color:var(--stone)}
+.pickline{
+  margin-top:9px;background:rgba(0,122,255,.11);border:1px solid var(--accent);border-radius:4px;
+  padding:9px 11px;font-size:15px;font-weight:700;color:var(--accent);
+  transition:background .16s,border-color .16s,color .16s;
+}
+.pickline.bad{background:rgba(255,59,48,.11);border-color:var(--danger);color:var(--danger)}
+.pickline.idle{background:none;border-color:var(--hair);color:var(--stone);font-weight:400;font-size:13px}
+.why{margin-top:6px;font-size:11.5px;color:var(--mute);line-height:1.6}
+.why b{color:var(--on)}
+
+/* ── disclosure ── */
+.dis{border-top:1px solid var(--hair)}
+.dis .dh{background:none;border:0;width:100%;text-align:left;padding:9px 0;font-size:12px;color:var(--mute);cursor:pointer}
+.dis .dh::before{content:"[+] ";color:var(--stone)}
+.dis[data-open="true"] .dh{color:var(--on)}
+.dis[data-open="true"] .dh::before{content:"[-] ";color:var(--accent)}
+.dw{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s ease}
+.dis[data-open="true"] .dw{grid-template-rows:1fr}
+.dw>div{overflow:hidden}
+.dc{padding:0 0 12px;font-size:11.5px;line-height:1.85;color:var(--mute);white-space:pre-wrap}
+.dc b{color:var(--on)}
+.dc .h{color:var(--accent);font-size:10.5px;letter-spacing:.08em}
+
+/* ── motion ── */
+@keyframes vin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+section:not([hidden]){animation:vin .13s ease-out}
+@keyframes updf{from{background:rgba(253,252,252,.24)}to{background:var(--elev)}}
+@keyframes updt{from{background:rgba(253,252,252,.20)}to{background:transparent}}
+.f.flash{animation:updf .17s ease-out}
+.v.flash{animation:updt .17s ease-out}
+
+[hidden]{display:none !important}
+@media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="nav">
+    <span class="wm">ampcalc<i>_</i></span>
+    <span class="ln"></span>
+    <span class="st" id="navSt"></span>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabA" aria-selected="true">[A] 전류 환산</button>
+    <button role="tab" id="tabB" aria-selected="false">[B] 케이블 SQ</button>
+  </div>
+
+  <section id="viewA">
+    <div class="sec"><span class="lbl">CONVERT</span><span class="ln"></span><span class="meta" id="aSrc"></span></div>
+    <div class="r"><span class="k">전력</span><span class="dot"></span><input class="f big c-w" id="fP" inputmode="decimal" placeholder="0" aria-label="전력"><span class="u u-w">W</span></div>
+    <div class="r"><span class="k">220V <s>1φ</s></span><span class="dot"></span><input class="f big c-a2" id="fA220" inputmode="decimal" placeholder="0" aria-label="단상 220V 전류"><span class="u u-a2">A</span></div>
+    <div class="r"><span class="k">380V <s>3φ</s></span><span class="dot"></span><input class="f big c-a3" id="fA380" inputmode="decimal" placeholder="0" aria-label="3상 380V 전류"><span class="u u-a3">A</span></div>
+    <div class="r pfrow"><span class="k">역률 pf</span><span class="dot"></span><input class="f" id="fPF" inputmode="decimal" value="0.95" style="flex:0 0 152px" aria-label="역률"><span class="u"></span></div>
+  </section>
+
+  <section id="viewB" hidden>
+    <div class="sec"><span class="lbl">LOAD</span><span class="ln"></span><span class="meta" id="bCnt"></span></div>
+    <div id="list"></div>
+    <button class="addl" id="addBtn" aria-label="장비 추가">[+]</button>
+
+    <div class="sec"><span class="lbl">COND</span><span class="ln"></span></div>
+    <div class="cg">
+      <div class="r wide"><span class="k">배전</span>
+        <span class="seg" id="segSys" role="group" aria-label="배전 방식">
+          <button data-v="3p4w" aria-pressed="true">3P4W 380/220V</button>
+          <button data-v="1p2w" aria-pressed="false">1P2W 220V</button>
+        </span>
+      </div>
+      <div class="r"><span class="k">거리</span><span class="dot"></span><input class="f" id="cLen" inputmode="numeric" value="80" aria-label="편도 거리"><span class="u">m</span></div>
+      <div class="r"><span class="k">여유</span><span class="dot"></span><input class="f" id="cMg" inputmode="numeric" value="40" aria-label="여유율"><span class="u">%</span></div>
+      <div class="r"><span class="k">pf</span><span class="dot"></span><input class="f" id="cPF" inputmode="decimal" value="0.95" aria-label="역률"><span class="u"></span></div>
+      <div class="r"><span class="k">보정</span><span class="dot"></span><input class="f" id="cK" inputmode="decimal" value="1.00" aria-label="보정계수"><span class="u">k</span></div>
+      <div class="r wide"><span class="k">강하</span>
+        <span class="seg" id="segVD" role="group" aria-label="허용 전압강하">
+          <button data-v="5" aria-pressed="true">5 %</button>
+          <button data-v="3" aria-pressed="false">3 %</button>
+        </span>
+      </div>
+    </div>
+
+    <div class="sec"><span class="lbl">OUT</span><span class="ln"></span></div>
+    <div class="out">
+      <div><span class="k">실부하</span><span class="ln"></span><span class="v v-mute" id="oReal">0<s>kW</s></span></div>
+      <div><span class="k">설계</span><span class="ln"></span><span class="v" id="oDes">0<s>kW</s></span></div>
+      <div><span class="k">전류</span><span class="ln"></span><span class="v v-key" id="oAmp">0<s>A</s></span></div>
+      <div><span class="k">차단기</span><span class="ln"></span><span class="v v-key" id="oBrk">—<s>A</s></span></div>
+    </div>
+
+    <div class="sec"><span class="lbl">SIZE</span><span class="ln"></span></div>
+    <div class="st" id="sizeTbl"></div>
+    <div class="pickline idle" id="pickLine"><span id="pickTxt">—</span></div>
+    <div class="why" id="why"></div>
+  </section>
+
+  <div class="dis" id="disCalc" data-open="false" hidden>
+    <button class="dh" aria-expanded="false">calc</button>
+    <div class="dw"><div><div class="dc" id="calcBody"></div></div></div>
+  </div>
+  <div class="dis" id="disInfo" data-open="false">
+    <button class="dh" aria-expanded="false">info</button>
+    <div class="dw"><div><div class="dc" id="infoBody"></div></div></div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const R3 = Math.sqrt(3);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+
+function grp(s){
+  const n = s.startsWith('-'); if(n) s = s.slice(1);
+  const [i,d] = s.split('.');
+  return (n?'-':'') + i.replace(/\B(?=(\d{3})+(?!\d))/g,',') + (d !== undefined ? '.'+d : '');
+}
+const clean = v => String(v).replace(/,/g,'');
+const fmt = (v,dp) => isFinite(v) ? grp(v.toFixed(dp)) : '';
+function liveGroup(el){
+  const c = el.selectionStart;
+  const before = el.value.slice(0,c).replace(/[^\d]/g,'').length;
+  let raw = el.value.replace(/[^\d.]/g,'');
+  const p = raw.split('.'); if(p.length>2) raw = p[0]+'.'+p.slice(1).join('');
+  const out = raw === '' ? '' : grp(raw);
+  if(out === el.value) return;
+  el.value = out;
+  let seen = 0, pos = out.length;
+  if(before === 0) pos = 0;
+  else for(let i=0;i<out.length;i++){ if(/\d/.test(out[i])) seen++; if(seen===before){ pos=i+1; break; } }
+  try{ el.setSelectionRange(pos,pos); }catch(e){}
+}
+function flash(el){
+  if(RM.matches || !el) return;
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+document.querySelectorAll('.dis').forEach(d => {
+  const b = d.querySelector('.dh');
+  b.addEventListener('click', () => {
+    const open = d.dataset.open !== 'true';
+    d.dataset.open = open; b.setAttribute('aria-expanded', open);
+  });
+});
+
+function setTab(k){
+  const a = k === 'A';
+  $('tabA').setAttribute('aria-selected', a);
+  $('tabB').setAttribute('aria-selected', !a);
+  $('viewA').hidden = !a; $('viewB').hidden = a;
+  $('disCalc').hidden = a;
+  try{ localStorage.setItem('ac.tab', k); }catch(e){}
+  navStatus();
+  if(!a) requestAnimationFrame(() => { if(measureCells()) calcB(true); });
+  scrollTo(0,0);
+}
+$('tabA').onclick = () => setTab('A');
+$('tabB').onclick = () => setTab('B');
+function navStatus(){
+  $('navSt').textContent = $('viewA').hidden
+    ? (sys === '3p4w' ? '3P4W' : '1P2W') + ' · ' + $('cLen').value + 'm'
+    : 'pf ' + pfA().toFixed(2);
+}
+
+/* ══ A ══ */
+const AF = { p:$('fP'), i220:$('fA220'), i380:$('fA380') };
+let aSrc = null;
+const val = el => { const v = parseFloat(clean(el.value)); return isFinite(v) ? v : null; };
+const pfA = () => clamp(parseFloat($('fPF').value) || .95, .5, 1);
+function put(el,s){ if(el.value !== s){ el.value = s; flash(el); } }
+function syncA(){
+  const pf = pfA();
+  let P = null;
+  if(aSrc === 'p') P = val(AF.p);
+  else if(aSrc === 'i220'){ const i = val(AF.i220); P = i===null?null:i*220*pf; }
+  else if(aSrc === 'i380'){ const i = val(AF.i380); P = i===null?null:i*R3*380*pf; }
+  if(P === null || P < 0){
+    Object.entries(AF).forEach(([k,el]) => { if(k!==aSrc) el.value=''; });
+    return;
+  }
+  if(aSrc !== 'p')    put(AF.p,    fmt(P, P>=100?0:1));
+  if(aSrc !== 'i220') put(AF.i220, fmt(P/(220*pf), 2));
+  if(aSrc !== 'i380') put(AF.i380, fmt(P/(R3*380*pf), 2));
+}
+const SN = { p:'W→A', i220:'220V→W', i380:'380V→W' };
+Object.entries(AF).forEach(([k,el]) => el.addEventListener('input', () => {
+  aSrc = k; liveGroup(el); $('aSrc').textContent = SN[k]; syncA();
+}));
+$('fPF').addEventListener('input', () => { navStatus(); if(aSrc) syncA(); });
+
+/* ══ B ══ */
+const AMP = {
+  '3p4w':{2.5:24,4:32,6:41,10:57,16:76,25:101,35:125,50:151,70:192,95:232},
+  '1p2w':{2.5:27,4:36,6:46,10:63,16:85,25:112,35:138,50:168,70:213,95:258}
+};
+const SIZES = [2.5,4,6,10,16,25,35,50,70,95];
+const BRK = [15,20,30,40,50,60,75,100,125,150,175,200,225,250,300];
+const FIXED = 23;
+let CELLS = 8, lastW = 0, lastPick = null;
+
+const DEF = [
+  {n:'경기용 PC 본체', q:20, w:350,  on:true},
+  {n:'게이밍 모니터',  q:20, w:45,   on:true},
+  {n:'중계석',         q:1,  w:3000, on:true},
+  {n:'옥타부스',       q:8,  w:1000, on:true}
+];
+let items, sys = '3p4w', vd = 5;
+try{ items = JSON.parse(localStorage.getItem('ac.items')) || DEF.slice(); }catch(e){ items = DEF.slice(); }
+if(!Array.isArray(items) || !items.length) items = DEF.slice();
+const CK = ['cLen','cMg','cPF','cK'];
+try{
+  const c = JSON.parse(localStorage.getItem('ac.cond') || '{}');
+  CK.forEach(k => { if(c[k] !== undefined && c[k] !== '') $(k).value = c[k]; });
+  if(c.sys) sys = c.sys;
+  if(c.vd)  vd  = +c.vd;
+}catch(e){}
+function paintSeg(){
+  $('segSys').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === sys));
+  $('segVD').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === vd));
+}
+function save(){
+  try{
+    localStorage.setItem('ac.items', JSON.stringify(items));
+    const c = { sys, vd }; CK.forEach(k => c[k] = $(k).value);
+    localStorage.setItem('ac.cond', JSON.stringify(c));
+  }catch(e){}
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function measureCells(){
+  const el = $('sizeTbl'); if(!el || !el.clientWidth) return false;
+  const w = el.clientWidth;
+  const pr = document.createElement('span');
+  pr.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:-9999px';
+  pr.textContent = '0'.repeat(100);
+  el.appendChild(pr);
+  const ch = pr.getBoundingClientRect().width / 100;
+  pr.remove();
+  if(!ch) return false;
+  const n = clamp(Math.floor((Math.floor(w/ch) - FIXED) / 2), 5, 40);
+  const changed = (n !== CELLS) || (w !== lastW);
+  CELLS = n; lastW = w;
+  return changed;
+}
+
+function drawList(){
+  $('list').innerHTML = items.map((t,i) => `
+<div class="it${t.on?'':' off'}">
+  <button class="bx" data-tg="${i}" aria-pressed="${t.on}" aria-label="사용">${t.on?'[x]':'[ ]'}</button>
+  <input class="nm" value="${esc(t.n)}" placeholder="장비" data-i="${i}" data-f="n" aria-label="장비명">
+  <input class="f q" value="${t.q}" data-i="${i}" data-f="q" inputmode="numeric" aria-label="수량">
+  <span class="x">×</span>
+  <input class="f w" value="${t.w}" data-i="${i}" data-f="w" inputmode="numeric" aria-label="대당 W">
+  <span class="sb">${grp(String(t.q*t.w))}</span>
+  <button class="rm" data-rm="${i}" aria-label="삭제">[-]</button>
+</div>`).join('');
+  $('bCnt').textContent = items.filter(t=>t.on).length + '/' + items.length;
+}
+
+const barStr = n => {
+  const k = clamp(Math.round(n) || 0, 0, CELLS);
+  return '█'.repeat(k) + '░'.repeat(CELLS - k);
+};
+const cellsOf = p => clamp(Math.round(p/100*CELLS), 0, CELLS);
+const tone = p => p > 100 ? 'bd' : (p > 80 ? 'wn' : 'ok');
+const pad = (s,n) => String(s).padStart(n,' ');
+
+function animateBars(){
+  const bars = [...$('sizeTbl').querySelectorAll('.bar')];
+  if(!bars.length) return;
+  const tg = bars.map(b => +b.dataset.n);
+  const t0 = performance.now(), D = 260;
+  (function step(t){
+    const p = Math.min(1, (t-t0)/D), e = 1 - Math.pow(1-p, 3);
+    bars.forEach((b,i) => b.textContent = barStr(Math.round(tg[i]*e)));
+    if(p < 1) requestAnimationFrame(step);
+  })(performance.now());
+}
+function setV(el, html){ if(el.innerHTML !== html){ el.innerHTML = html; flash(el); } }
+
+function calcB(force){
+  const L  = Math.max(1, parseFloat($('cLen').value) || 1);
+  const mg = Math.max(0, parseFloat($('cMg').value) || 0);
+  const pf = clamp(parseFloat($('cPF').value) || .95, .5, 1);
+  const k  = clamp(parseFloat($('cK').value) || 1, .4, 1);
+  const three = sys === '3p4w';
+
+  const real = items.filter(t=>t.on).reduce((s,t)=>s+t.q*t.w, 0);
+  const des  = real * (1 + mg/100);
+  const Ib   = three ? des/(R3*380*pf) : des/(220*pf);
+  const K    = three ? 17.8 : 35.6;
+  const eMax = 220 * vd / 100;
+  const In   = BRK.find(b => b >= Ib) || null;
+  const tbl  = AMP[sys];
+
+  setV($('oReal'), fmt(real/1000,2) + '<s>kW</s>');
+  setV($('oDes'),  fmt(des/1000,2)  + '<s>kW</s>');
+  setV($('oAmp'),  fmt(Ib,1)        + '<s>A</s>');
+  setV($('oBrk'),  (In||'—')        + '<s>A</s>');
+
+  const aReq = Ib > 0 ? K*L*Ib/(1000*eMax) : 0;
+  const sVD  = Ib > 0 ? (SIZES.find(s => s >= aReq) || null) : null;
+  const sAM  = In ? (SIZES.find(s => tbl[s]*k >= In) || null) : null;
+  const pick = (sVD && sAM) ? Math.max(sVD, sAM) : null;
+
+  const pl = $('pickLine');
+  if(real <= 0 || !pick){
+    $('sizeTbl').innerHTML = '';
+    pl.className = 'pickline ' + (real > 0 ? 'bad' : 'idle');
+    $('pickTxt').textContent = real <= 0 ? '부하 입력 대기' : '95SQ 초과 · 계통 분할';
+    $('why').textContent = ''; $('calcBody').textContent = '';
+    lastPick = null; save(); navStatus(); return;
+  }
+  pl.className = 'pickline';
+
+  const pi = SIZES.indexOf(pick);
+  const cands = [pi-1, pi, pi+1].filter(i => i>=0 && i<SIZES.length).map(i => SIZES[i]);
+  const anim = !RM.matches && (force || pick !== lastPick);
+
+  let rows = `<span class="hd">${'  SQ  ' + 'AMPACITY'.padEnd(CELLS+7) + 'V-DROP'}</span>`;
+  cands.forEach(sq => {
+    const ap = In/(tbl[sq]*k)*100;
+    const vp = K*L*Ib/(1000*sq)/eMax*100;
+    const na = cellsOf(ap), nv = cellsOf(vp);
+    const fail = ap > 100 || vp > 100;
+    const mk = fail ? '<span class="mk bad">[x]</span>'
+             : sq === pick ? '<span class="mk pick">[&gt;]</span>'
+             : '<span class="mk spare">[-]</span>';
+    rows += `<span class="sr${sq===pick?' pick':''}">`
+         +  `<span class="sq">${pad(sq,4)}</span>  `
+         +  `<span class="bar ${tone(ap)}" data-n="${na}">${anim?barStr(0):barStr(na)}</span>`
+         +  ` <span class="pc">${pad(Math.round(ap),3)}%</span>  `
+         +  `<span class="bar ${tone(vp)}" data-n="${nv}">${anim?barStr(0):barStr(nv)}</span>`
+         +  ` <span class="pc">${pad(Math.round(vp),3)}%</span>  `
+         +  mk + `</span>`;
+  });
+  $('sizeTbl').innerHTML = rows;
+  if(anim) animateBars();
+  lastPick = pick;
+
+  const eAct = K*L*Ib/(1000*pick);
+  const gov  = sVD >= sAM ? '전압강하' : '허용전류';
+  $('pickTxt').textContent = `→ VCT ${pick}SQ ${three?'4C':'2C'} × ${L}m`;
+  $('why').innerHTML = `<b>${gov}</b> 결정 · ${eAct.toFixed(1)}V ${(eAct/220*100).toFixed(1)}% · Iz ${(tbl[pick]*k).toFixed(0)} ≥ In ${In}`;
+
+  $('calcBody').innerHTML =
+`<span class="h">[1] 부하</span>
+ ${fmt(real/1000,2)} kW × ${(1+mg/100).toFixed(2)} = <b>${fmt(des/1000,2)} kW</b>
+
+<span class="h">[2] 전류</span> ${three?'3P4W 380/220V':'1P2W 220V'} pf ${pf}
+ I = ${grp(String(Math.round(des)))} ÷ (${three?'1.732 × 380':'220'} × ${pf}) = <b>${Ib.toFixed(1)} A</b>
+
+<span class="h">[3] 차단기</span> IB ≤ In ≤ Iz
+ ${Ib.toFixed(1)} A 이상 표준 정격 = <b>${In} A</b>
+
+<span class="h">[4] 전압강하</span> 허용 ${vd}% = ${eMax.toFixed(1)} V
+ A ≥ ${K} × ${L} × ${Ib.toFixed(1)} ÷ (1000 × ${eMax.toFixed(1)})
+ A ≥ ${aReq.toFixed(2)} → <b>${sVD} SQ</b>
+
+<span class="h">[5] 허용전류</span> 보정 k ${k}
+ Iz ≥ ${In} A → <b>${sAM} SQ</b> (${(tbl[sAM]*k).toFixed(0)}A)
+
+<span class="h">[6] 채택</span> max([4],[5]) = <b>${pick} SQ</b>`;
+
+  save(); navStatus();
+}
+function renderB(){ drawList(); calcB(); }
+
+$('list').addEventListener('input', e => {
+  const t = e.target, i = t.dataset.i, f = t.dataset.f;
+  if(i === undefined || !f) return;
+  if(f === 'n'){ items[i].n = t.value; save(); return; }
+  items[i][f] = Math.max(0, parseFloat(t.value) || 0);
+  const sb = t.closest('.it').querySelector('.sb');
+  if(sb) sb.textContent = grp(String(items[i].q*items[i].w));
+  calcB();
+});
+$('list').addEventListener('click', e => {
+  const tg = e.target.closest('[data-tg]'), rm = e.target.closest('[data-rm]');
+  if(tg){ items[+tg.dataset.tg].on = !items[+tg.dataset.tg].on; renderB(); }
+  else if(rm){ items.splice(+rm.dataset.rm,1); if(!items.length) items.push({n:'',q:1,w:0,on:true}); renderB(); }
+});
+$('addBtn').addEventListener('click', () => {
+  items.push({n:'',q:1,w:0,on:true}); renderB();
+  const el = $('list').querySelector('.it:last-child .nm'); if(el) el.focus();
+});
+$('segSys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  sys = b.dataset.v; paintSeg(); calcB(true);
+});
+$('segVD').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  vd = +b.dataset.v; paintSeg(); calcB(true);
+});
+CK.forEach(k => $(k).addEventListener('input', () => calcB()));
+
+$('infoBody').innerHTML =
+`<span class="h">전류 환산</span>
+ 1P2W 220V  I = W ÷ (220 × pf)
+ 3P 380V    I = W ÷ (√3 × 380 × pf)
+ 3P4W 선전류는 3P3W와 동일. 220V 분기 회로는
+ 그 회로 부하만으로 다시 계산할 것.
+
+<span class="h">전압강하</span> 내선규정
+ e = K × L × I ÷ (1000 × A)
+ K = 35.6  단상 2선식
+ K = 17.8  3상 4선식 상–중성선 간
+ 허용치 KEC 232.3.9 · 조명 3% 기타 5%
+
+<span class="h">부하율</span>
+ AMPACITY  In ÷ (Iz × k) × 100
+ V-DROP    실제강하 ÷ 허용강하 × 100
+ 하나라도 100% 초과 → [x]
+
+<span class="h">굵기 채택</span>
+ 전압강하·허용전류 두 조건을 각각 만족하는
+ 최소 굵기 중 굵은 쪽. 보호협조 IB ≤ In ≤ Iz.
+
+<span class="h">허용전류표</span>
+ PVC 절연 다심 · 기중 포설 · 30℃ 기준 개략치.
+ 최종 확정은 제조사 허용전류표로 검증.
+
+<span class="h">면책</span>
+ 설계 참고용. 시공은 전기공사업 면허 보유자의
+ 확인을 받을 것. 접지선은 별도 포설.`;
+
+paintSeg(); renderB();
+try{ setTab(localStorage.getItem('ac.tab') === 'B' ? 'B' : 'A'); }catch(e){ setTab('A'); }
+
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(() => { if(measureCells()) calcB(true); });
+}
+if(window.ResizeObserver){
+  new ResizeObserver(() => { if(!$('viewB').hidden && measureCells()) calcB(true); }).observe($('sizeTbl'));
+}
+addEventListener('orientationchange', () => setTimeout(() => { if(measureCells()) calcB(true); }, 250));
+
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
